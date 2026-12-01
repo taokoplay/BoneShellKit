@@ -5,3 +5,13 @@ DerivedData/
 *.xcresult/
 xcuserdata/
 .DS_Store
+
+# 本地验证材料：导出的原图、对比图与逐用例清单，不随 SDK 发行
+Documentation/Verification/
+
+# 协作文档的机器配置文件
+.bone-project-wiki/
+.pi/
+
+# 含本机绝对路径的协作规则，改造成可共享版本后再入库
+AGENTS.md

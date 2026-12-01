@@ -164,7 +164,7 @@ Demo 新增 `tabbar.labels` 四段开关，状态显示“文字：…”，rese
 | 文档检查 | 含更新记录的 10 份 Markdown、97 处本地链接 / 锚点、25 段 SDK Swift 示例、2 段包声明、2 段 Shell 命令通过；XcodeGen 重生成结果与测试工程一致 |
 | 旧系统与辅助设置 | 兼容胶囊通过能力注入单元测试；实际 iOS 15–25、iPad / Duo、VoiceOver、RTL 及完整辅助字号矩阵未执行 |
 
-文字策略功能回归在 **Xcode 27.1、iPhone 13 Pro / iOS 26.0** 上单次执行 **105 项（97 单元 / 集成 + 8 UI）全部通过**，结果包为 `bone-shell-label-final-regression.xcresult`；执行时 Demo 版本为 0.8.0（Build 1），功能源码已提交为 `bd7a7f6`。本地原图、栏位 / 切页对比及源文件校验保存在 `Documentation/Verification/Tab-Labels-Development/`。用例范围与定向参数见 [测试规划](Demo-Test-Plan.md#文字策略用例)。下列 109 个唯一用例仍为 0.8 分批历史基线，不与本次合并计数。
+文字策略功能回归在 **Xcode 27.1、iPhone 13 Pro / iOS 26.0** 上单次执行 **105 项（97 单元 / 集成 + 8 UI）全部通过**，结果包为 `bone-shell-label-final-regression.xcresult`；执行时 Demo 版本为 0.8.0（Build 1），功能源码已提交为 `bd7a7f6`。本地原图、栏位 / 切页对比及源文件校验保存在工作副本的 `Documentation/Verification/Tab-Labels-Development/`（已在 `.gitignore` 中排除，不随仓库分发）。用例范围与定向参数见 [测试规划](Demo-Test-Plan.md#文字策略用例)。下列 109 个唯一用例仍为 0.8 分批历史基线，不与本次合并计数。
 
 此前安装到真机的文字策略开发包版本为 **0.8.0（Build 1）**，包含当时尚未发布的新增功能，不能仅凭版本号将其等同于 `v0.8.0` 标签内容。v0.9.0 发布准备已将 Demo 版本调整为 0.9.0（Build 1）；Swift 源码与上述通过回归的版本保持一致，发布构建和签名另行核对，不将其描述为重新执行了全部 105 项。
 
@@ -220,6 +220,6 @@ Demo 新增 `tabbar.labels` 四段开关，状态显示“文字：…”，rese
 
 构建命令见 [README](../README.md)，现有入口、自动化范围与 T01–T37 目标见 [Demo 与测试说明](Demo-Test-Plan.md)。UI 修改需保留实际截图并打开检查，构建成功、无障碍树数量或中间 frame 断言不能单独证明画面正确。
 
-本地 `Documentation/Verification/` 保存导出的原图、对比与逐用例清单；`.bone-project-wiki/` 保存协作记忆。它们及外部临时目录中的 xcresult / 日志不属于 SDK 源码提交，干净检出不应依赖这些材料才能构建。
+本地 `Documentation/Verification/` 保存导出的原图、对比与逐用例清单；`.bone-project-wiki/` 保存协作记忆。它们、`AGENTS.md` 与外部临时目录中的 xcresult / 日志均已在 `.gitignore` 中排除，不属于 SDK 源码提交；干净检出不应依赖这些材料才能构建。
 
 旧版记录独立保留在 [0.1–0.6 历史验证](Archive/Implementation-History.md)，完整设计设想见 [归档草案](Archive/Design-Draft.md)。历史中的“本轮 / 当前 / 安装 / 提交状态”均以当时修订为准。
