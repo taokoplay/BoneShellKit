@@ -59,7 +59,10 @@ public struct NavigationAction {
     public var role: ShellNavigationActionRole
     /// 独立按钮在这一动作上声明的侧栏策略；动作属于按钮组时以组声明为准。
     public var sidebarBehavior: ShellNavigationSidebarBehavior
-    /// 动作触发时执行的回调。
+    /// 轻点该按钮时由系统展开的菜单；每次展开重新调用，便于读取最新的选中与禁用状态。
+    /// 为 nil 时按普通动作执行 `handler`。iOS 16 之前的系统没有按钮菜单，SDK 自动回退到 `handler`。
+    public var menuProvider: (@MainActor () -> UIMenu)? = nil
+    /// 动作触发时执行的回调；声明了 `menuProvider` 时仅在没有按钮菜单的系统上使用。
     public var handler: () -> Void
 
     /// 创建使用 SF Symbol 或文字回退的导航动作。
@@ -82,10 +85,12 @@ public struct NavigationAction {
         isEnabled: Bool = true,
         role: ShellNavigationActionRole = .normal,
         sidebarBehavior: ShellNavigationSidebarBehavior = .system,
+        menuProvider: (@MainActor () -> UIMenu)? = nil,
         handler: @escaping () -> Void
     ) {
         self.id = id
         self.title = title
+        self.menuProvider = menuProvider
         self.symbol = symbol
         self.priority = priority
         self.visibility = visibility
@@ -116,10 +121,11 @@ public struct NavigationAction {
         isEnabled: Bool = true,
         role: ShellNavigationActionRole = .normal,
         sidebarBehavior: ShellNavigationSidebarBehavior = .system,
+        menuProvider: (@MainActor () -> UIMenu)? = nil,
         handler: @escaping () -> Void
     ) {
         self.init(id: id, title: title, priority: priority, visibility: visibility, isEnabled: isEnabled,
-                  role: role, sidebarBehavior: sidebarBehavior, handler: handler)
+                  role: role, sidebarBehavior: sidebarBehavior, menuProvider: menuProvider, handler: handler)
         self.icon = icon
     }
 
@@ -145,10 +151,12 @@ public struct NavigationAction {
         isEnabled: Bool = true,
         role: ShellNavigationActionRole = .normal,
         sidebarBehavior: ShellNavigationSidebarBehavior = .system,
+        menuProvider: (@MainActor () -> UIMenu)? = nil,
         handler: @escaping () -> Void
     ) {
         self.init(id: id, title: title, icon: icon, priority: priority, visibility: visibility,
-                  isEnabled: isEnabled, role: role, sidebarBehavior: sidebarBehavior, handler: handler)
+                  isEnabled: isEnabled, role: role, sidebarBehavior: sidebarBehavior,
+                  menuProvider: menuProvider, handler: handler)
         self.navButton = navButton
     }
 

@@ -358,3 +358,138 @@ private final class ActionFixture: BoneViewController {
 private final class HandlerToken {
     var calls = 0
 }
+
+@MainActor
+final class NavigationMenuProviderTests: XCTestCase {
+    private var retainedNavigation: BoneNavigationController?
+
+    /// 带 menuProvider 的单项动作由系统 item 承载菜单：不挂 customView，图标与标题仍来自动作。
+    func testMenuProviderActionIsCarriedBySystemItemWithoutCustomView() throws {
+        guard #available(iOS 16.0, *) else { throw XCTSkip("UIBarButtonItem.menu requires iOS 16") }
+        let page = MenuFixture()
+        let image = glyph()
+        page.trailing = [
+            NavigationAction(id: "more", title: "更多",
+                             navButton: .init(normal: .init(effect: .material(.systemGlass))),
+                             icon: .image(image),
+                             menuProvider: { UIMenu(children: [UIAction(title: "分享") { _ in }]) }) {}
+        ]
+        host(page)
+        let item = try XCTUnwrap(items(page).first)
+        XCTAssertNotNil(item.menu, "系统 item 应持有菜单入口")
+        XCTAssertNil(item.customView, "菜单动作不再由自定义 cluster 承载")
+        XCTAssertTrue(item.image === image, "图标沿用动作声明")
+        XCTAssertEqual(item.accessibilityIdentifier, "action.more")
+    }
+
+    /// 刷新配置后重新读取 menuProvider：item 复用、菜单表示换成新实例；闭包在展开时才执行。
+    func testMenuProviderIsReReadOnRefresh() throws {
+        guard #available(iOS 16.0, *) else { throw XCTSkip("UIBarButtonItem.menu requires iOS 16") }
+        let page = MenuFixture()
+        page.trailing = [
+            NavigationAction(id: "more", title: "更多", symbol: "ellipsis", menuProvider: {
+                UIMenu(children: [UIAction(title: "分享") { _ in }])
+            }) {}
+        ]
+        host(page)
+        let item = try XCTUnwrap(items(page).first)
+        let firstMenu = try XCTUnwrap(item.menu)
+
+        page.refreshScreenConfiguration()
+        XCTAssertTrue(items(page).first === item, "刷新复用同一 item")
+        let secondMenu = try XCTUnwrap(item.menu)
+        XCTAssertFalse(secondMenu === firstMenu, "刷新后用新读取的菜单替换表示")
+        XCTAssertEqual(secondMenu.children.count, 1)
+    }
+
+    /// 普通动作与菜单动作混排时，普通动作仍走原路径。
+    func testMixedMenuAndPlainActionsKeepTheirOwnCarriers() throws {
+        guard #available(iOS 16.0, *) else { throw XCTSkip("UIBarButtonItem.menu requires iOS 16") }
+        let page = MenuFixture()
+        var plainCalls = 0
+        page.trailing = [
+            NavigationAction(id: "search", title: "搜索", symbol: "magnifyingglass") { plainCalls += 1 },
+            NavigationAction(id: "more", title: "更多", symbol: "ellipsis",
+                             menuProvider: { UIMenu(children: [UIAction(title: "分享") { _ in }]) }) {}
+        ]
+        host(page)
+        // UIKit 把 rightBarButtonItems 的首项放在最外侧，SDK 逆序提交以保持视觉输入顺序。
+        let all = items(page)
+        XCTAssertEqual(Set(all.map(\.accessibilityIdentifier)), ["action.search", "action.more"])
+        let search = try XCTUnwrap(all.first { $0.accessibilityIdentifier == "action.search" })
+        let more = try XCTUnwrap(all.first { $0.accessibilityIdentifier == "action.more" })
+        XCTAssertNil(search.menu, "普通动作不挂菜单")
+        XCTAssertNotNil(search.primaryAction, "普通动作仍以 primaryAction 承载回调")
+        XCTAssertNotNil(more.menu)
+        XCTAssertNil(more.customView)
+        let button = UIButton(type: .system)
+        button.addAction(try XCTUnwrap(search.primaryAction), for: .touchUpInside)
+        button.sendActions(for: .touchUpInside)
+        XCTAssertEqual(plainCalls, 1)
+    }
+
+    /// 按钮组内不承载菜单：组内动作仍由 SDK 聚合为组菜单或回调。
+    func testGroupMembersIgnoreMenuProvider() throws {
+        guard #available(iOS 16.0, *) else { throw XCTSkip("UIBarButtonItem.menu requires iOS 16") }
+        let page = MenuFixture()
+        page.trailingGroups = [
+            NavigationButtonGroup(id: "tools", actions: [
+                NavigationAction(id: "a", title: "A", symbol: "star",
+                                 menuProvider: { UIMenu(children: [UIAction(title: "x") { _ in }]) }) {},
+                NavigationAction(id: "b", title: "B", symbol: "star") {}
+            ])
+        ]
+        host(page)
+        let group = try XCTUnwrap(items(page).first)
+        // 组菜单由 SDK 从成员生成，不使用成员自己的 menuProvider。
+        if #available(iOS 27.0, *) {
+            let inline = try XCTUnwrap(group.menuRepresentation as? UIMenu)
+            let titles = inline.children.compactMap { ($0 as? UIAction)?.title }
+            XCTAssertEqual(titles, ["A", "B"])
+        } else {
+            let inline = try XCTUnwrap(group.menuRepresentation as? UIMenu)
+            let titles = inline.children.compactMap { ($0 as? UIAction)?.title }
+            XCTAssertEqual(titles, ["A", "B"])
+        }
+    }
+
+    private func host(_ page: MenuFixture, presentation: ShellBarPresentation = .system) {
+        page.presentation = presentation
+        let navigation = BoneNavigationController(rootViewController: page)
+        retainedNavigation = navigation
+        navigation.loadViewIfNeeded()
+        navigation.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        page.loadViewIfNeeded()
+        page.view.bounds = CGRect(x: 0, y: 0, width: 390, height: 650)
+        page.refreshScreenConfiguration()
+    }
+
+    private func items(_ page: MenuFixture) -> [UIBarButtonItem] {
+        if #available(iOS 27.0, *), page.usesSystemNavigationActionLayout {
+            return page.navigationItem.leadingItemGroups.flatMap(\.barButtonItems)
+                + page.navigationItem.trailingItemGroups.flatMap(\.barButtonItems)
+                + (page.navigationItem.pinnedTrailingGroup?.barButtonItems ?? [])
+        }
+        return ((page.navigationItem.leftBarButtonItems ?? []) + (page.navigationItem.rightBarButtonItems ?? []))
+            .filter { $0.accessibilityIdentifier != "shell.overflow" }
+    }
+
+    private func glyph() -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 22, height: 22)).image { _ in
+            UIColor.systemOrange.setFill()
+            UIBezierPath(ovalIn: CGRect(x: 2, y: 2, width: 18, height: 18)).fill()
+        }
+    }
+}
+
+@MainActor
+private final class MenuFixture: BoneViewController {
+    var trailing: [NavigationAction] = []
+    var trailingGroups: [NavigationButtonGroup] = []
+    var presentation: ShellBarPresentation = .system
+    override func configureScreen(_ screen: inout ScreenConfiguration) {
+        screen.barPresentation = presentation
+        screen.navigation.title = "菜单动作"
+        screen.navigation.trailingModules = trailing.map { .button($0) } + trailingGroups.map { .group($0) }
+    }
+}

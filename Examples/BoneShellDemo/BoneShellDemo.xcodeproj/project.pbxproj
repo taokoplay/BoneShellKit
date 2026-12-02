@@ -31,6 +31,7 @@
 		5C97D79EB56D9FB54C05A532 /* Background-Paper.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 24C7DA1C1CC233691F3B72C4 /* Background-Paper.jpg */; };
 		60DD7CC68CCC183F789D658D /* DemoScenes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42A2BE19A0D38B9F365C57C4 /* DemoScenes.swift */; };
 		64DC6F0C59FFB719008AE6EF /* DemoIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8C3B29C5615404626FFC707 /* DemoIntegrationTests.swift */; };
+		6B2B4519908765E8279AB74E /* NavigationMenuProviderUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A09314E1118606207B352 /* NavigationMenuProviderUITests.swift */; };
 		7A9D589ED30DEE7FB12B162D /* BackgroundEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BCDFF30D421B233025B55F2 /* BackgroundEngineTests.swift */; };
 		7C0597BB8FE54891E96B8C34 /* BackgroundIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F5E90C3E78A63D99C00DEE3 /* BackgroundIntegrationTests.swift */; };
 		851ACD908D230ED2AECEE773 /* NavigationBarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDE4997157F282E1F0EAACD1 /* NavigationBarUITests.swift */; };
@@ -103,6 +104,7 @@
 		982167BA92940EC7DEC5C6D6 /* BarStyle-Orbit-Selected@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "BarStyle-Orbit-Selected@2x.png"; sourceTree = "<group>"; };
 		9A18526A8380B22D505F04CA /* DemoComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoComponents.swift; sourceTree = "<group>"; };
 		9A4F05739F33E546E153D76C /* BarStyleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarStyleTests.swift; sourceTree = "<group>"; };
+		A57A09314E1118606207B352 /* NavigationMenuProviderUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationMenuProviderUITests.swift; sourceTree = "<group>"; };
 		A611DED34420465B251A9841 /* BarTabDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarTabDemo.swift; sourceTree = "<group>"; };
 		C610C03C87061F22442A64F1 /* BoneShellDemo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BoneShellDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C8C3B29C5615404626FFC707 /* DemoIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoIntegrationTests.swift; sourceTree = "<group>"; };
@@ -143,6 +145,7 @@
 				24794D6F98C66FC9F1CE800B /* NavButtonUITests.swift */,
 				5197B7DC49C871609BDACD6A /* NavigationAdaptiveUITests.swift */,
 				FDE4997157F282E1F0EAACD1 /* NavigationBarUITests.swift */,
+				A57A09314E1118606207B352 /* NavigationMenuProviderUITests.swift */,
 				0A0216B1E75DE44DDE2DB2C7 /* TabBarUITests.swift */,
 				4355AA4DB68857FD4DD53241 /* TabSelectedIconUITests.swift */,
 			);
@@ -435,6 +438,7 @@
 				96F81632F25F982EF14D84DE /* NavButtonUITests.swift in Sources */,
 				50110EF30FBD889AFBCD8467 /* NavigationAdaptiveUITests.swift in Sources */,
 				851ACD908D230ED2AECEE773 /* NavigationBarUITests.swift in Sources */,
+				6B2B4519908765E8279AB74E /* NavigationMenuProviderUITests.swift in Sources */,
 				18DFF180DFC58C1E0B2D52CF /* TabBarUITests.swift in Sources */,
 				2B0016744FE335B5A48513F0 /* TabSelectedIconUITests.swift in Sources */,
 			);

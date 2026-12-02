@@ -223,3 +223,9 @@ Demo 新增 `tabbar.labels` 四段开关，状态显示“文字：…”，rese
 本地 `Documentation/Verification/` 保存导出的原图、对比与逐用例清单；`.bone-project-wiki/` 保存协作记忆。它们、`AGENTS.md` 与外部临时目录中的 xcresult / 日志均已在 `.gitignore` 中排除，不属于 SDK 源码提交；干净检出不应依赖这些材料才能构建。
 
 旧版记录独立保留在 [0.1–0.6 历史验证](Archive/Implementation-History.md)，完整设计设想见 [归档草案](Archive/Design-Draft.md)。历史中的“本轮 / 当前 / 安装 / 提交状态”均以当时修订为准。
+
+## 菜单动作 `menuProvider`（未发布，2026-12-02）
+
+- 新增 `NavigationAction.menuProvider`：声明后的独立动作由 UIKit 直接承载为带菜单的系统按钮，不挂 `customView`；闭包在每次展开时重新调用，按钮组内成员忽略该值，iOS 16 之前回退到 `handler`。
+- Demo「导航栏 → NavButton」模式新增「更多」菜单按钮（`action.nav.menu`），系统玻璃栏上由 UIKit 绘制按钮并展开系统菜单。
+- 验证：`NavigationMenuProviderTests` **4/4** 通过（iOS 26 模拟器）；`NavigationMenuProviderUITests` **1/1** 通过，点击后系统菜单容器出现并截图。全量 `BoneShellDemoTests` 171 项中 11 项失败，与改动前干净 HEAD 的失败集合完全一致（均为既有基线：经典栏宽度预算、组间距、材质切换、Demo 集成），本次改动零新增失败。

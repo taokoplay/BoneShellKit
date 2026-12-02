@@ -225,7 +225,7 @@ final class NavigationBarDemoController: DemoStackController {
             icon: .systemSymbol("arrow.right"), priority: 20,
             sidebarBehavior: sidebarBehaviors[sidebarIndex]
         ) { [weak self] in self?.openDetail() }
-        guard navButtons.groupWidth != 0 else { return [.button(detail), .button(done)] }
+        guard navButtons.groupWidth != 0 else { return [.button(detail), .button(systemMenuAction), .button(done)] }
 
         let icons = ShellNavButton(normal: normalStyle(
             width: navButtons.groupWidth == 1 ? 44 : 400,
@@ -250,7 +250,28 @@ final class NavigationBarDemoController: DemoStackController {
             return [.group(group)]
         }
         #endif
-        return [.group(group), .button(detail), .button(done)]
+        return [.group(group), .button(detail), .button(systemMenuAction), .button(done)]
+    }
+
+    /// menuProvider 示例：按钮外观由 UIKit 按栏位绘制，轻点直接展开系统菜单；闭包在展开时才执行。
+    private var systemMenuAction: NavigationAction {
+        let entries: [(title: String, symbol: String)] = [
+            ("分享", "square.and.arrow.up"), ("复制", "doc.on.doc"), ("删除", "trash")
+        ]
+        return NavigationAction(id: "nav.menu", title: "更多",
+                                navButton: .init(normal: .init(effect: effects[navButtons.effect])),
+                                icon: .systemSymbol("ellipsis"),
+                                priority: 10, sidebarBehavior: sidebarBehaviors[sidebarIndex],
+                                menuProvider: { [weak self] in
+            UIMenu(children: entries.map { entry in
+                UIAction(title: entry.title, image: UIImage(systemName: entry.symbol)) { _ in
+                    self?.recordNavButton(entry.title)
+                }
+            })
+        }) { [weak self] in
+            // iOS 16 之前的系统没有按钮菜单，SDK 回退到这里。
+            self?.note("更多")
+        }
     }
 
     private func recordNavButton(_ title: String) {

@@ -49,7 +49,8 @@
 | `visibility`（v0.12.0+） | `ShellNavigationActionVisibility` | `.automatic` | `.automatic` 允许动作按空间与优先级进入溢出；`.always` 要求动作保留在导航栏中 |
 | `priority` | `Int` | `0` | 保留在栏上的优先级，越大越优先，不改变显示顺序 |
 | `isEnabled` | `Bool` | `true` | 是否允许点击 |
-| `handler` | `() -> Void` | 必填 | 点击回调，引用页面时可用 `[weak self]` |
+| `menuProvider`（v0.15.0+） | `(@MainActor () -> UIMenu)?` | `nil` | 轻点时由系统展开的菜单。非 nil 时按钮交给 UIKit 按栏位绘制（不挂自定义 `customView`），闭包在每次展开时重新调用；按钮组内成员忽略该值。iOS 16 之前没有按钮菜单，SDK 回退到 `handler` |
+| `handler` | `() -> Void` | 必填 | 点击回调，引用页面时可用 `[weak self]`；声明了 `menuProvider` 时仅在没有按钮菜单的系统上执行 |
 
 自 v0.10.0 起，iOS 27+ 原生导航将完整唯一动作交给系统分组、优先级及溢出；经典和旧系统保留 SDK 宽度算法。图片渲染、多个确认动作及诊断语义见 [导航动作与自适应](Navigation-Actions.md)。
 

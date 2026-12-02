@@ -50,6 +50,7 @@ final class EditScreen: BoneViewController {
 - **材质**：组内按钮的按钮级 effect 解析为 `.none`，组使用 `NavigationButtonGroup.material` 绘制一块连续表面。独立按钮各自绘制表面。`.material(.systemGlass)` 与栏位共用材质解析，在旧系统回退为磨砂。系统玻璃保留边缘高光。主题色用 `ShellNavButton.Style.tintColor` 与 `NavigationButtonGroup.tintColor`，语义同 `ShellNavigationStyle.backgroundColor`。绘制规则见 [材质表面由谁绘制](Bar-Styling.md#材质表面由谁绘制)。
 - **自定义内容**：`ShellNavButton` 可提供尺寸、图标、iPhone Duo 样式和完整自定义 UIView。组内自定义内容不要再自行绘制第二层导航表面。
 - **系统项与自定义项**：`navButton:` 的动作由 SDK 创建 `ShellNavButtonHost` 和 `ShellNavButtonCluster`，再把 cluster 作为 `UIBarButtonItem.customView`。SDK 不同时使用系统 item 的 `primaryAction`、标题或图标承载同一个自定义动作。宿主只需要提供 `NavigationAction.handler`。
+- **菜单动作**：声明 `menuProvider:` 的独立动作不走 `customView`，按钮由 UIKit 按当前栏位绘制（iOS 26 玻璃栏上即系统玻璃圆按钮），轻点直接展开系统菜单；展开形变、外部点击收起由系统负责。闭包在每次展开时重新调用，适合读取最新选中与禁用状态。`navButton` 只用于决定是否声明独立玻璃表面，其尺寸、图标与内容样式不参与；按钮组内成员的 `menuProvider` 被忽略，组菜单仍由 SDK 从成员生成。iOS 16 之前没有按钮菜单，SDK 回退到 `handler`。
 - **确认动作**：`role: .confirmation` 仍参与原生优先级、固定位置和兼容宽度预算。自定义 confirmation 使用自定义按钮的文字与材质，不叠加 UIKit `.done` 的系统突出外观；未使用 `navButton:` 的 confirmation 继续使用系统 `.done` 样式。
 - **系统玻璃**：`ShellMaterial.systemGlass` 保留 UIKit 的共享玻璃背景。不要通过 `hidesSharedBackground` 关闭玻璃，再在每个自定义按钮上重复绘制一层系统表面。
 - **刷新与返回**：页面在 `viewWillAppear`、`viewDidAppear` 和布局变化时可能重新提交动作。SDK 按稳定 ID 复用 item、cluster 和按钮，并在 pop 完成后重新写入分组内容。宿主更新动作后仍需调用 `refreshScreenConfiguration()`。
@@ -70,6 +71,35 @@ final class EditScreen: BoneViewController {
 组是布局、溢出和 Duo 位置计算的原子单位，因此侧栏策略也只声明一次。要让组内单个按钮走不同轴向，把它从组里拆成独立 `.button(_:)` 模块。
 
 侧栏里组会被整体改为竖排：组内每个按钮成为与组玻璃同宽的正方形，组内净距保持 `itemSpacing`，按钮自身的 `size` 不再决定外形（图标大小仍由 `iconSize` 控制）。
+
+### 菜单动作示例
+
+```swift
+import UIKit
+import BoneShellKit
+
+override func configureScreen(_ screen: inout ScreenConfiguration) {
+    screen.navigation.trailingModules = [
+        NavigationAction(id: "bookshelf.more", title: "更多", icon: .systemSymbol("ellipsis"),
+                         priority: 10, sidebarBehavior: .preferred,
+                         menuProvider: { [weak self] in
+            UIMenu(children: [
+                UIAction(title: "分享", image: UIImage(systemName: "square.and.arrow.up")) { _ in
+                    self?.share()
+                },
+                UIAction(title: "删除", image: UIImage(systemName: "trash"), attributes: .destructive) { _ in
+                    self?.delete()
+                }
+            ])
+        }) { [weak self] in
+            // iOS 16 之前的系统没有按钮菜单，回退到这里。
+            self?.showLegacyMoreSheet()
+        }
+    ].map(\.asNavigationModule)
+}
+```
+
+Demo：**示例 → 导航栏 → 自定义按钮**，栏上的「更多」按钮。
 
 ## 标题菜单与自定义按钮
 

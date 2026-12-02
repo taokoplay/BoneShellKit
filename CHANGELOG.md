@@ -2,6 +2,10 @@
 
 已发布版本按 Git 标签记录。接入方式见 [README](README.md)，实际执行范围见 [验证记录](Documentation/Implementation-Status.md)。
 
+## 未发布
+
+- `NavigationAction` 新增 `menuProvider: (@MainActor () -> UIMenu)?`：独立动作声明后由 UIKit 直接承载为带菜单的系统按钮（iOS 26 玻璃栏上为系统玻璃圆按钮），轻点展开系统菜单，闭包在每次展开时重新调用；不再挂自定义 `customView`，`navButton` 仅用于声明独立玻璃表面。按钮组内成员忽略该值，iOS 16 之前回退到 `handler`。Demo「导航栏 → 自定义按钮」新增「更多」菜单按钮。
+
 ## 0.14.4
 
 发布标签为 [v0.14.4](https://github.com/taokoplay/BoneShellKit/tree/v0.14.4)。

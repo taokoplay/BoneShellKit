@@ -103,7 +103,9 @@ final class BarDemoIntegrationTests: XCTestCase {
         for (index, effect) in effects.enumerated() {
             try select("effect", index)
             let configuredActions = actions(from: page.screenConfiguration.navigation.trailingModules)
-            XCTAssertEqual(configuredActions.map(\.id), ["nav.share", "nav.mark", "nav.detail", "nav.text"])
+            // 「更多」是 menuProvider 示例按钮，位于详情与完成之间。
+            XCTAssertEqual(configuredActions.map(\.id), ["nav.share", "nav.mark", "nav.detail", "nav.menu", "nav.text"])
+            XCTAssertNotNil(configuredActions.first { $0.id == "nav.menu" }?.menuProvider)
             let button = try XCTUnwrap(configuredActions.last?.navButton)
             XCTAssertEqual(button.normal.effect, effect)
             XCTAssertEqual(button.normal.size, .preferred(CGSize(width: 56, height: 44)))

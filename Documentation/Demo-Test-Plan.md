@@ -80,7 +80,9 @@ Demo 的 `BoneShellDemoTests` 同时编译上述 SDK 和 Demo 集成源；`BoneS
 - 动态附件：`-only-testing:BoneShellDemoTests/AnimatedTabAccessoryTests` 与 `-only-testing:BoneShellDemoUITests/TabBarUITests/testAnimatedAccessoryTapsAndKeepsItsTabInCapsuleAndSystem`；UI 附件包含整屏与两张实际动画相位，不以动画键存在代替出帧验证。
 - 整项自定义视图：`-only-testing:BoneShellDemoTests/TabIconContentTests` 与 `-only-testing:BoneShellDemoUITests/TabBarUITests/testCustomTabViewsRemainSelectableWithAnAccessory`；对照完整槽位、选中态、外侧动作及显式切回原生标准图文。
 - 自定义导航标题：`NavigationTitleViewTests` 验证同实例切换、推入返回和窄栏间距；`NavigationBarUITests` 的 `testCustomTitleMenuInClassicNavigation` 与 `testCustomTitleMenuInSystemNavigation` 分别验证菜单选择和文字恢复。
+- 经典导航返回：`BarPresentationTests/testAnimatedClassicPopKeepsNativeNavigationBarInvisibleWhenTabsReturn` 在真实窗口中检查标签栏恢复时的渲染层，确认经典返回动画全程只有经典栏可见。
 - 自定义导航动作：`NavButtonAppearanceTests`、`NavButtonLayoutTests` 检查默认圆形、压缩、整项内容、三种背景、尺寸拟合、组内净距与 RTL。`NavButtonUITests` 在实际栏位检查默认圆形「详情」可点击，并覆盖横栏、侧栏覆盖和侧栏继承。入口为**示例 → 导航栏 → NavButton**。
+- 菜单动作（`menuProvider`）：`NavigationMenuProviderTests` 检查系统 item 持有菜单且不挂 `customView`、刷新后重新读取菜单、普通动作与菜单动作混排各走各的承载、按钮组成员忽略 `menuProvider`；`NavigationMenuProviderUITests` 在实际栏位点击「更多」确认展开系统菜单。入口为**示例 → 导航栏 → NavButton**（`-navbutton` 模式）。
 
 文件数量、测试方法数量和历史执行通过数量分别统计。能力注入可检查旧版分支，不能替代真实旧版 runtime；测试中的条件 skip 必须按实际结果记录。
 

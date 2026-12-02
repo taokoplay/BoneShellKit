@@ -747,14 +747,17 @@ open class BoneViewController: UIViewController {
     }
 
     private func prepareNavButtons(_ runs: [ShellNavButtonRun]) {
+        // 由系统 item 承载菜单的单项动作不绘制自定义按钮，即使声明了 navButton。
         let heads = Set(runs.compactMap { $0.first.navButton == nil ? nil : $0.first.id })
+        let menuActionIDs = Set(runs.filter { $0.others.isEmpty && presentsSystemMenu($0.first) }.map { $0.first.id })
         for (id, state) in navigationActionStates {
-            if state.action.navButton == nil, let old = state.button {
+            let keepsButton = state.action.navButton != nil && !menuActionIDs.contains(id)
+            if !keepsButton, let old = state.button {
                 old.unmount()
                 old.removeFromSuperview()
                 state.button = nil
             }
-            if !heads.contains(id), state.cluster != nil {
+            if !heads.contains(id) || menuActionIDs.contains(id), state.cluster != nil {
                 state.item.customView = nil
                 state.item.classicSlot = nil
                 state.cluster = nil
@@ -763,7 +766,9 @@ open class BoneViewController: UIViewController {
 
         let textStyle = effectiveNavigationStyle.buttons
         let classic = resolvedBarPresentation == .classic
-        for run in runs where run.first.navButton != nil {
+        // 由系统 item 承载菜单的单项动作不进入自定义按钮循环。
+        for run in runs where run.first.navButton != nil
+            && !(run.others.isEmpty && presentsSystemMenu(run.first)) {
             let head = actionState(for: run.first)
             let cluster = head.cluster ?? ShellNavButtonCluster()
             cluster.navigationBar = navigationController?.navigationBar
@@ -819,10 +824,17 @@ open class BoneViewController: UIViewController {
         return material
     }
     private func usesCustomGlass(_ action: NavigationAction) -> Bool {
-        guard let button = action.navButton else { return false }
+        // 由系统 item 承载菜单时按钮外观交给 UIKit 玻璃栏绘制，不再声明独立玻璃表面。
+        guard let button = action.navButton, !presentsSystemMenu(action) else { return false }
         return [button.normal, button.vertical].compactMap { $0?.effect.material }.contains {
             ShellMaterials.currentResolution(for: $0).resolved == .systemGlass
         }
+    }
+
+    /// 该动作是否由系统 item 直接承载菜单，而不是放进自定义 `customView`。
+    private func presentsSystemMenu(_ action: NavigationAction) -> Bool {
+        if #available(iOS 16.0, *) { return action.menuProvider != nil }
+        return false
     }
 
     private func makeBarButton(for run: ShellNavButtonRun, material: ShellMaterial) -> UIBarButtonItem {
@@ -831,14 +843,24 @@ open class BoneViewController: UIViewController {
         state.action = action
         let item = state.item
         // 菜单中的 UIAction 在旧系统上不可变；配置刷新时替换表示，保留 item 身份。
-        let usesCustomButton = action.navButton != nil
-        item.primaryAction = usesCustomButton || !run.others.isEmpty ? nil : makeMenuAction(action)
+        // 声明了 menuProvider 的单项动作交给系统 item：按钮外观由 UIKit 按栏位绘制，菜单由系统展开。
+        let presentsMenu = run.others.isEmpty && presentsSystemMenu(action)
+        let usesCustomButton = action.navButton != nil && !presentsMenu
+        item.primaryAction = presentsMenu || usesCustomButton || !run.others.isEmpty ? nil : makeMenuAction(action)
         item.title = usesCustomButton ? nil : action.title
         item.image = usesCustomButton ? nil : action.resolvedImage(traits: traitCollection)
         item.style = action.role == .confirmation && !usesCustomButton ? .done : .plain
         item.width = usesSystemNavigationActionLayout ? 0 : navigationActionWidth(action)
         item.isEnabled = run.others.isEmpty ? action.isEnabled : run.actions.contains { $0.isEnabled }
-        if #available(iOS 27.0, *) {
+        if presentsMenu, #available(iOS 16.0, *) {
+            // 每次刷新都替换表示：菜单闭包在展开时才运行，此处只保证 item 持有最新入口。
+            let provider = action.menuProvider
+            let menu = UIMenu(children: [UIDeferredMenuElement.uncached { completion in
+                completion(provider.map { [$0()] } ?? [])
+            }])
+            item.menu = menu
+            if #available(iOS 27.0, *) { item.menuRepresentation = menu }
+        } else if #available(iOS 27.0, *) {
             item.menuRepresentation = run.others.isEmpty
                 ? (usesCustomButton ? nil : makeMenuAction(action))
                 : UIMenu(options: .displayInline, children: run.actions.map(makeMenuAction))
@@ -848,6 +870,7 @@ open class BoneViewController: UIViewController {
             item.menuRepresentation = makeMenuAction(action)
         } else if #available(iOS 16.0, *) {
             item.menuRepresentation = nil
+            item.menu = nil
         }
         if #available(iOS 27.0, *) {
             item.visibilityPriority = action.visibility == .always
@@ -884,6 +907,9 @@ open class BoneViewController: UIViewController {
                 // leaving its glass container visible with no content.
                 if item.customView !== cluster { item.customView = cluster }
             }
+        } else if item.customView != nil, presentsMenu {
+            // 从普通动作切换为菜单动作时，撤掉旧的自定义按钮，交还给系统 item。
+            item.customView = nil
         }
         return item
     }
