@@ -854,9 +854,11 @@ open class BoneViewController: UIViewController {
         item.isEnabled = run.others.isEmpty ? action.isEnabled : run.actions.contains { $0.isEnabled }
         if presentsMenu, #available(iOS 16.0, *) {
             // 每次刷新都替换表示：菜单闭包在展开时才运行，此处只保证 item 持有最新入口。
+            // 取 provider 返回菜单的 children 作为根级元素：若把整个 UIMenu 当作唯一子元素，
+            // 系统会把它渲染成需要再点一层的二级胶囊。
             let provider = action.menuProvider
             let menu = UIMenu(children: [UIDeferredMenuElement.uncached { completion in
-                completion(provider.map { [$0()] } ?? [])
+                completion(provider?().children ?? [])
             }])
             item.menu = menu
             if #available(iOS 27.0, *) { item.menuRepresentation = menu }
