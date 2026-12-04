@@ -8,6 +8,11 @@ final class BarPresentationTests: XCTestCase {
         let page = PresentationFixture()
         let (tabs, navigation) = containers(page)
         let nativeAlpha = navigation.navigationBar.alpha
+        let nativeAccessibility = navigation.navigationBar.accessibilityElementsHidden
+        let nativeMask = CALayer()
+        nativeMask.frame = navigation.navigationBar.bounds
+        nativeMask.backgroundColor = UIColor.black.cgColor
+        navigation.navigationBar.layer.mask = nativeMask
         let tabAlpha = tabs.tabBar.alpha
         let accessibility = tabs.tabBar.accessibilityElementsHidden
         XCTAssertEqual(tabs.barPresentation, .system)
@@ -24,6 +29,8 @@ final class BarPresentationTests: XCTestCase {
         XCTAssertEqual(tabs.resolvedBarPresentation, .system)
         XCTAssertEqual(navigation.resolvedBarPresentation, .system)
         XCTAssertEqual(navigation.navigationBar.alpha, nativeAlpha)
+        XCTAssertEqual(navigation.navigationBar.accessibilityElementsHidden, nativeAccessibility)
+        XCTAssertTrue(navigation.navigationBar.layer.mask === nativeMask)
         XCTAssertEqual(tabs.tabBar.alpha, tabAlpha)
         XCTAssertEqual(tabs.tabBar.accessibilityElementsHidden, accessibility)
         page.presentation = nil
@@ -151,6 +158,54 @@ final class BarPresentationTests: XCTestCase {
         page.refreshScreenConfiguration()
         XCTAssertTrue(tabs.classicTabBarView?.isHidden == false)
         tabs.barPresentation = .system
+    }
+
+    func testAnimatedClassicPopKeepsNativeNavigationBarInvisibleWhenTabsReturn() async throws {
+        let root = PresentationFixture()
+        let (tabs, navigation) = containers(root)
+        navigation.barPresentation = .classic
+        tabs.barPresentation = .capsule
+        let oldKey = keyWindow()
+        let window = show(tabs)
+        defer { window.isHidden = true; window.rootViewController = nil; oldKey?.makeKeyAndVisible() }
+        try await Task.sleep(nanoseconds: 150_000_000)
+
+        let detail = PresentationFixture()
+        detail.presentation = .classic
+        detail.hidesBottomBarWhenPushed = true
+        navigation.pushViewController(detail, animated: true)
+        for _ in 0..<100 {
+            try await Task.sleep(nanoseconds: 20_000_000)
+            if navigation.transitionCoordinator == nil, detail.viewIfLoaded?.window === window { break }
+        }
+        XCTAssertNil(navigation.transitionCoordinator)
+        XCTAssertTrue(detail.viewIfLoaded?.window === window)
+        try await Task.sleep(nanoseconds: 150_000_000)
+
+        let header = try XCTUnwrap(navigation.classicNavigationBarView)
+        let back = try XCTUnwrap(controls(in: header).first { $0.accessibilityIdentifier == "shell.classic.back" })
+        XCTAssertFalse(back.isHidden)
+        back.sendActions(for: .touchUpInside)
+
+        let native = navigation.navigationBar
+        let deadline = CACurrentMediaTime() + 1.1
+        var sawTransition = false
+        var exposedOpacity: Float = 0
+        repeat {
+            sawTransition = sawTransition || navigation.transitionCoordinator?.isAnimated == true
+            let layer = native.layer.presentation() ?? native.layer
+            if native.window === window, !layer.isHidden, layer.mask?.bounds.isEmpty != true {
+                exposedOpacity = max(exposedOpacity, layer.opacity)
+            }
+            try await Task.sleep(nanoseconds: 12_000_000)
+        } while CACurrentMediaTime() < deadline
+
+        XCTAssertTrue(sawTransition)
+        XCTAssertTrue(navigation.topViewController === root)
+        XCTAssertNil(navigation.transitionCoordinator)
+        XCTAssertEqual(tabs.resolvedBarPresentation, .capsule)
+        XCTAssertTrue(header.window === window && !header.isHidden)
+        XCTAssertLessThanOrEqual(exposedOpacity, 0.001, "UIKit revived its own bar during a classic-to-classic pop")
     }
 
     func testClassicManyTabsProvideMoreDestinationEntry() throws {

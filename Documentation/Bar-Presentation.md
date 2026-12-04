@@ -49,6 +49,8 @@ override func configureScreen(_ screen: inout ScreenConfiguration) {
 `BoneNavigationController.resolvedBarPresentation` 返回导航实际显示的 `.system` 或 `.classic`；标签容器的同名属性返回解析后的 `.system`、`.classic` 或 `.capsule`。
 系统或经典导航页面 push / pop 后，页面在重新可见时重新提交自身 action。自定义 NavButton 由 cluster 作为 `UIBarButtonItem.customView` 承载，避免返回转场后只剩系统玻璃容器而没有按钮内容。
 
+经典导航在 iOS 26 及以上单独屏蔽原生栏的渲染，保留 UIKit 的栏位几何与侧滑返回。返回前后都使用经典栏时，底部标签栏的恢复和切换不会让原生导航栏叠在经典栏上。切回系统栏时恢复宿主原有的栏位可见状态与遮罩。
+
 页面的 `BoneViewController.resolvedBarPresentation` 优先反映所在导航容器；需要判断标签栏时应读取标签容器自己的结果，结合 `dockBarView` 等诊断入口区分原生 dock。
 
 ## 普通标签的自定义视图

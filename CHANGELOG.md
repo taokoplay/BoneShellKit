@@ -2,6 +2,10 @@
 
 已发布版本按 Git 标签记录。接入方式见 [README](README.md)，实际执行范围见 [验证记录](Documentation/Implementation-Status.md)。
 
+## 未发布
+
+- 修复 iOS 26 及以上经典导航页面返回时，原生导航栏随标签栏显隐或样式切换短暂闪现的问题。
+
 ## 0.15.2
 
 发布标签为 [v0.15.2](https://github.com/taokoplay/BoneShellKit/tree/v0.15.2)。

@@ -27,6 +27,8 @@ open class BoneNavigationController: UINavigationController {
     private var classicNavigationBar: ShellClassicNavigationBar?
     private var originalNavigationBarAlpha: CGFloat?
     private var originalNavigationBarAccessibilityHidden = false
+    private lazy var classicNavigationMask = CALayer()
+    private var originalNavigationBarMask: CALayer?
     private var layingOutClassicNavigationBar = false
     @MainActor private final class ClassicNavigationInset {
         weak var controller: UIViewController?
@@ -61,7 +63,7 @@ open class BoneNavigationController: UINavigationController {
                 bar.onBack = { [weak self] in self?.popViewController(animated: true) }
                 classicNavigationBar = bar
             }
-            navigationBar.alpha = 0
+            suppressNativeNavigationBar()
             navigationBar.accessibilityElementsHidden = true
             let page = ShellBarBackgroundHost.topScreen(in: topViewController)
             let configuration = page?.screenConfiguration.navigation
@@ -78,6 +80,10 @@ open class BoneNavigationController: UINavigationController {
             layoutClassicNavigationBar()
         } else {
             if let alpha = originalNavigationBarAlpha {
+                if #available(iOS 26.0, *), navigationBar.layer.mask === classicNavigationMask {
+                    setNativeNavigationBarMask(originalNavigationBarMask)
+                }
+                originalNavigationBarMask = nil
                 navigationBar.alpha = alpha
                 navigationBar.accessibilityElementsHidden = originalNavigationBarAccessibilityHidden
                 originalNavigationBarAlpha = nil
@@ -93,12 +99,29 @@ open class BoneNavigationController: UINavigationController {
         if #available(iOS 27.1, *) { setNeedsUpdateOfVerticalBarConfiguration() }
     }
 
+    private func suppressNativeNavigationBar() {
+        // UIKit 的转场可以临时提升原生栏渲染层的 opacity。空遮罩保留栏位几何与原生手势，
+        // 同时阻止原生栏参与绘制，直到经典栏退出。
+        if #available(iOS 26.0, *), navigationBar.layer.mask !== classicNavigationMask {
+            originalNavigationBarMask = navigationBar.layer.mask
+            setNativeNavigationBarMask(classicNavigationMask)
+        }
+        navigationBar.alpha = 0
+    }
+
+    private func setNativeNavigationBarMask(_ mask: CALayer?) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        navigationBar.layer.mask = mask
+        CATransaction.commit()
+    }
+
     private func layoutClassicNavigationBar() {
         guard resolvedBarPresentation == .classic, let bar = classicNavigationBar,
               let parent = navigationBar.superview, !layingOutClassicNavigationBar else { return }
         layingOutClassicNavigationBar = true
         defer { layingOutClassicNavigationBar = false }
-        navigationBar.alpha = 0
+        suppressNativeNavigationBar()
         var frame = navigationBar.convert(navigationBar.bounds, to: parent)
         let containerFrame = navigationBar.convert(navigationBar.bounds, to: view)
         let top = max(0, min(view.safeAreaInsets.top, containerFrame.minY - view.bounds.minY))
