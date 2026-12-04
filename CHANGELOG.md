@@ -2,9 +2,23 @@
 
 已发布版本按 Git 标签记录。接入方式见 [README](README.md)，实际执行范围见 [验证记录](Documentation/Implementation-Status.md)。
 
-## 未发布
+## 0.15.2
+
+发布标签为 [v0.15.2](https://github.com/taokoplay/BoneShellKit/tree/v0.15.2)。
+
+- iOS 26 及以上的胶囊标签栏为标准独立圆钮接入原生 Liquid Glass 按压反馈，并适配「减少动态效果」与「减少透明度」。
+- 标准附加按钮的接入示例补全 `.capsule` 配置，让圆钮与标签栏同排显示。
+
+## 0.15.1
+
+发布标签为 [v0.15.1](https://github.com/taokoplay/BoneShellKit/tree/v0.15.1)。
 
 - 修复 `menuProvider` 返回的 `UIMenu` 被再包进一层延迟元素，系统因此把它渲染成需要再点一次的二级胶囊；现在直接取其 `children` 作为根级元素，菜单按预期的下拉列表呈现。
+
+## 0.15.0
+
+发布标签为 [v0.15.0](https://github.com/taokoplay/BoneShellKit/tree/v0.15.0)。
+
 - `NavigationAction` 新增 `menuProvider: (@MainActor () -> UIMenu)?`：独立动作声明后由 UIKit 直接承载为带菜单的系统按钮（iOS 26 玻璃栏上为系统玻璃圆按钮），轻点展开系统菜单，闭包在每次展开时重新调用；不再挂自定义 `customView`，`navButton` 仅用于声明独立玻璃表面。按钮组内成员忽略该值，iOS 16 之前回退到 `handler`。Demo「导航栏 → 自定义按钮」新增「更多」菜单按钮。
 
 ## 0.14.4

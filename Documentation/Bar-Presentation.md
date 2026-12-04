@@ -73,9 +73,10 @@ Demo：**示例 → 标签栏 → 标签图标 → 自定义标签视图**。
 
 ## 标签栏附加按钮
 
-`ShellTabBarAccessory` 在标签栏两侧增加动作按钮，按钮不参与标签选中。
+`ShellTabBarAccessory` 在标签栏两侧增加动作按钮，点击时保留当前标签。示例显式设置 `.capsule`，在新旧系统都将圆钮排在胶囊外侧。默认 `.system` 在 iOS 26 及以上使用系统附件槽。
 
 ```swift
+tabs.barPresentation = .capsule
 tabs.tabBarAccessories = [
     ShellTabBarAccessory(id: "profile", icon: .systemSymbol("person.crop.circle"),
                          position: .leading, accessibilityLabel: "个人中心") { [weak self] in self?.openProfile() },
@@ -129,7 +130,7 @@ func installAssistant(on tabs: BoneTabBarController, makeView: @escaping @MainAc
 - 竖向位置使用系统栏在可见胶囊下方的透明留白，与没有附加按钮时的 UIKit 默认基线一致。SDK 不硬编码系统胶囊坐标或高度。
 - 宿主内部补偿 UIKit 的透明横向边距；达到胶囊自然宽度上限后整行收紧居中，不使用负栈间距。
 - 尺寸和底部留白的变化合并到下一轮主线程布局，避免从子视图布局同步重入容器。
-- 圆按钮使用原生 `UIGlassEffect` 与公开的胶囊圆角配置，保留系统边缘和投影，不裁切或额外叠加手工阴影。
+- iOS 26 及以上的标准圆按钮使用 `UIButton.Configuration.glass()` 和胶囊圆角，由 UIKit 绘制玻璃并处理按压。开启「减少动态效果」时使用非交互玻璃与透明度反馈，开启「减少透明度」时使用实色表面。
 - 透明空隙透传给下方列表；模式切换移除非当前渲染器的旧视图，避免重影或残留按钮。
 - dock 使用稳定的原生条目副本，避免与隐藏容器栏共享 UI 表示。字体 / 几何指标变化后，在实际拟合尺寸建立时刷新原生文字布局，保留选中项和可访问性标识；普通选中回调继续复用既有控件。
 

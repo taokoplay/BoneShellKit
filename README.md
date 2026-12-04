@@ -2,7 +2,7 @@
 
 UIKit 页面骨架 SDK。提供页面内容区域、原生容器封装、栏位模式与样式、标签栏附加动作，以及页面 / 导航 / 标签多媒体背景。
 
-最新版本 **v0.14.4** 修复只有右侧操作时兼容导航栏的标题宽度分配。v0.14.3 开始支持自定义标题随文字或字体变化自动调整宽度。版本变化见 [更新记录](CHANGELOG.md)。
+最新版本 **v0.15.2** 为 iOS 26 及以上胶囊标签栏的标准独立圆钮接入原生 Liquid Glass 按压反馈。通过 `ShellTabBarAccessory` 声明图标、位置和点击回调即可使用。完整变更见 [更新记录](CHANGELOG.md)。
 
 [导航动作与自适应](Documentation/Navigation-Actions.md) 包含导航动作、NavButton、系统共享玻璃、自定义按钮承载、标题视图和兼容策略。NavButton 等扩展自 v0.11.0 提供，导航动作强制显示自 v0.12.0 提供，v0.12.1 补充 iOS 26 返回恢复和自定义 confirmation 行为，v0.14.0 将轴向偏好改为模块级 `sidebarBehavior` 并统一玻璃绘制。
 
@@ -26,10 +26,10 @@ UIKit 页面骨架 SDK。提供页面内容区域、原生容器封装、栏位�
 .package(path: "../BoneShellKit")
 ```
 
-通过 SwiftPM 锁定 `v0.14.4`。
+通过 SwiftPM 锁定 `v0.15.2`。
 
 ```swift
-.package(url: "https://github.com/taokoplay/BoneShellKit.git", exact: "0.14.4")
+.package(url: "https://github.com/taokoplay/BoneShellKit.git", exact: "0.15.2")
 ```
 
 按精确标签锁定所需能力：`v0.14.0` 包含模块级侧栏策略、统一的玻璃绘制、Duo 侧栏整组竖排，以及此前的 NavButton、导航标题视图和标签栏整项自定义视图；`v0.12.1` 包含 iOS 26 导航共享玻璃修复与 NavButton 返回恢复；更早版本能力见对应发布说明。分支接入的可用功能以实际修订为准，不能将默认分支等同于发布标签。

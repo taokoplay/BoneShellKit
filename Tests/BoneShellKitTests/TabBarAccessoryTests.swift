@@ -364,6 +364,39 @@ final class TabBarAccessoryTests: XCTestCase {
         }
     }
 
+    func testStandardDockAccessoryUsesNativeGlassPressFeedback() throws {
+        guard #available(iOS 26.0, *), ShellBarPresentation.supportsNativeCapsule,
+              !UIAccessibility.isReduceTransparencyEnabled, !UIAccessibility.isReduceMotionEnabled else {
+            throw XCTSkip("Requires native glass with interactive feedback enabled")
+        }
+        let tabs = makeTabs()
+        tabs.barPresentation = .capsule
+        let selected = tabs.selectedViewController
+        var actions = 0
+        var accessory = ShellTabBarAccessory(id: "accessory.glass", icon: .systemSymbol("sparkles"),
+                                             position: .trailing) { actions += 1 }
+        tabs.tabBarAccessories = [accessory]
+        let dock = try settleDock(in: tabs)
+        let button = try XCTUnwrap(find(accessory.id, in: dock) as? ShellTabAccessoryButton)
+        XCTAssertEqual(button.configuration?.cornerStyle, .capsule)
+        XCTAssertTrue(button.hasOwnBackdrop)
+
+        button.isHighlighted = true
+        XCTAssertEqual(button.alpha, 1, "UIKit supplies the glass press feedback")
+        button.isHighlighted = false
+        XCTAssertEqual(button.alpha, 1)
+        button.sendActions(for: .touchUpInside)
+        XCTAssertEqual(actions, 1)
+        XCTAssertTrue(tabs.selectedViewController === selected)
+
+        accessory.isEnabled = false
+        tabs.tabBarAccessories = [accessory]
+        XCTAssertTrue(find(accessory.id, in: dock) === button)
+        XCTAssertTrue(button.accessibilityTraits.contains(.notEnabled))
+        button.sendActions(for: .touchUpInside)
+        XCTAssertEqual(actions, 1)
+    }
+
     func testLeavingDockRemovesItsViewsAndPreservesSelection() throws {
         guard ShellBarPresentation.supportsNativeCapsule else { throw XCTSkip("Dock requires iOS 26") }
         let tabs = makeTabs()

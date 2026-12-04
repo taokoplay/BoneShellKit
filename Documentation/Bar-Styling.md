@@ -12,9 +12,10 @@
 | 承载 | 绘制者 | 裁剪规则 |
 | --- | --- | --- |
 | 导航栏、标签栏本体 | UIKit（`UINavigationBarAppearance` / `UITabBarAppearance`，SDK 只叠加颜色） | 系统决定 |
-| 导航按钮、按钮组、兼容胶囊栏、标签附加按钮 | SDK 的 `ShellGlassView` 或等价绘制层 | `.systemGlass` 不裁剪溢出层，保留系统玻璃的边缘高光；回退材质继续用圆角遮罩 |
+| 浮动胶囊的标准标签附加按钮（iOS 26 及以上） | UIKit 的 `UIButton.Configuration.glass()` 承载玻璃及按压 | 系统绘制圆角和边缘高光 |
+| 导航按钮、按钮组、兼容胶囊栏、回退的标签附加按钮 | SDK 的 `ShellGlassView` 或等价绘制层 | `.systemGlass` 保留溢出的边缘高光，回退材质使用圆角遮罩 |
 
-因此 `ShellMaterial.systemGlass` 只描述“要系统玻璃”。请求被 `ShellMaterials` 解析为 `.solid`（开启“减少透明度”）或回退磨砂（iOS 15–25）时，裁剪与描边恢复为回退材质的行为。SDK 自己绘制的玻璃关闭 `UIGlassEffect.isInteractive`：这些表面层不参与命中测试，按压反馈由承载控件自身负责。
+开启「减少透明度」时使用实色，iOS 15–25 请求 `.systemGlass` 时使用磨砂。SDK 自绘的玻璃表层关闭 `UIGlassEffect.isInteractive`，按压由控件自身反馈。标准浮动圆钮在开启「减少动态效果」时回到这条绘制路径，以透明度反馈按压。
 
 按钮组始终只画一块覆盖整个模块的表面，系统玻璃与回退材质共用同一个 `ShellGlassView`，区别只在效果与裁剪。系统分组玻璃本身也是一整块无分隔线的连续表面；尝试过给组内每个按钮各配一个玻璃元素再用 `UIGlassContainerEffect` 合并，两枚胶囊相接时并集轮廓会在接缝处凹下去（44 pt 高、8 pt 净距时凹陷约 9 pt），重叠时又会因双重折射出现暗带，因此不再采用。组与相邻模块之间保持独立表面，与“组是原子模块”的语义一致。
 

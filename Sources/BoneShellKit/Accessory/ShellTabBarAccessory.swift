@@ -198,6 +198,11 @@ final class ShellTabAccessoryButton: UIButton {
         captionLabel.isUserInteractionEnabled = false
         addSubview(captionLabel)
         addTarget(self, action: #selector(trigger), for: .touchUpInside)
+        let notifications = NotificationCenter.default
+        notifications.addObserver(self, selector: #selector(refreshSurface),
+                                  name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
+        notifications.addObserver(self, selector: #selector(refreshSurface),
+                                  name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
     }
 
     /// Whether the current item shows a caption.
@@ -223,7 +228,6 @@ final class ShellTabAccessoryButton: UIButton {
         self.captionBelow = captionBelow
         self.material = material
         showsCaption = customHost == nil && !compact && (item.title?.isEmpty == false)
-        backdrop.isHidden = usesBarSurface || customHost != nil
         iconView.isHidden = customHost != nil
         captionLabel.isHidden = !showsCaption
         let image = item.image
@@ -233,13 +237,11 @@ final class ShellTabAccessoryButton: UIButton {
         captionLabel.font = font
         captionLabel.textColor = tint
         isEnabled = item.isEnabled
-        updateButtonAlpha()
         accessibilityLabel = item.accessibilityLabel ?? item.title ?? "附加操作"
         accessibilityTraits = item.isEnabled ? .button : [.button, .notEnabled]
         accessibilityIdentifier = item.id
         refreshContentVisibility()
-        refreshBackdrop()
-        setNeedsLayout()
+        refreshSurface()
     }
 
     var controllerIsVisible = false {
@@ -294,19 +296,35 @@ final class ShellTabAccessoryButton: UIButton {
         return max(height, ceil(content))
     }
 
-    private func refreshBackdrop() {
-        backdrop.update(material: material, showsMediaBackground: false)
+    @objc private func refreshSurface() {
+        if #available(iOS 26.0, *), material == .systemGlass, !usesBarSurface, customHost == nil,
+           !UIAccessibility.isReduceMotionEnabled, !UIAccessibility.isReduceTransparencyEnabled {
+            // The button owns the glass interaction. Keep existing glyph sizing and tint in iconView.
+            if configuration == nil {
+                var glass = UIButton.Configuration.glass()
+                glass.cornerStyle = .capsule
+                glass.contentInsets = .zero
+                configuration = glass
+            }
+            backdrop.isHidden = true
+        } else {
+            if configuration != nil { configuration = nil }
+            backdrop.isHidden = usesBarSurface || customHost != nil
+            backdrop.update(material: material, showsMediaBackground: false)
+        }
+        updateButtonAlpha()
+        setNeedsLayout()
     }
 
     /// Inside a full-width bar the button borrows the bar's surface instead of drawing one.
     func useBarSurface(_ usesBarSurface: Bool) {
+        guard self.usesBarSurface != usesBarSurface else { return }
         self.usesBarSurface = usesBarSurface
-        backdrop.isHidden = usesBarSurface || customHost != nil
         if usesBarSurface {
             castsCompatibilityShadow = false
             layer.shadowOpacity = 0
         }
-        setNeedsLayout()
+        refreshSurface()
     }
 
     /// Mirrors the bar's own elevation so accessories sit at the same depth.
@@ -319,7 +337,7 @@ final class ShellTabAccessoryButton: UIButton {
     /// Blur style currently used, exposed for diagnostics and tests.
     var blurStyle: UIBlurEffect.Style? { backdrop.blurStyle }
     /// Whether the button paints its own surface (false inside a full-width bar).
-    var hasOwnBackdrop: Bool { !backdrop.isHidden }
+    var hasOwnBackdrop: Bool { configuration != nil || !backdrop.isHidden }
 
     @objc private func trigger() {
         guard isEnabled else { return }
@@ -334,6 +352,7 @@ final class ShellTabAccessoryButton: UIButton {
             customHost.layoutIfNeeded()
             return
         }
+        if configuration != nil, subviews.last !== iconView { bringSubviewToFront(iconView) }
         backdrop.frame = bounds
         layer.cornerRadius = bounds.height / 2
         layer.cornerCurve = .continuous
@@ -386,7 +405,9 @@ final class ShellTabAccessoryButton: UIButton {
     }
 
     private func updateButtonAlpha() {
-        alpha = customHost != nil ? 1 : (isEnabled ? (isHighlighted ? 0.5 : 1) : 0.4)
+        let usesNativeGlass = configuration != nil
+        alpha = customHost != nil || usesNativeGlass ? 1 : (isEnabled ? (isHighlighted ? 0.5 : 1) : 0.4)
+        iconView.alpha = usesNativeGlass && !isEnabled ? 0.4 : 1
     }
 
     override var isHighlighted: Bool {
@@ -398,6 +419,6 @@ final class ShellTabAccessoryButton: UIButton {
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        refreshBackdrop()
+        refreshSurface()
     }
 }
